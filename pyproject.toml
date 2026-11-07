@@ -1,0 +1,29 @@
+[project]
+name = "lain"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Fenxozepxm2", email = "rip2046@mail.ru" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "asyncio>=4.0.0",
+    "dnspython>=2.9.2",
+    "fastapi>=0.162.0",
+    "httpx>=0.28.1",
+    "rich>=15.0.0",
+    "typer>=0.28.0",
+    "uvicorn>=0.54.0",
+]
+
+
+[tool.uv]
+package = false
+
+[project.scripts]
+lain = "__main__:main"
+
+[build-system]
+requires = ["uv_build>=0.12.17,<0.13.0"]
+build-backend = "uv_build"
