@@ -1,17 +1,12 @@
 import asyncio
-import random
 import time
 from datetime import datetime
-
-
-import asyncio
-import time
-
-import httpx
 
 import dns.asyncresolver
 import httpx
 from rich.console import Console
+
+from .ip_info import build_ip_graph, enrich_ips
 
 console = Console()
 
@@ -60,7 +55,9 @@ async def parse_crt_sh_subdomains(crt_data: list, target_domain: str) -> list:
             for name in names:
                 clean_name = name.replace("*.", "").strip()
                 # Проверяем, что поддомен относится к domain, а не к стороннему сайту
-                if clean_name and clean_name.endswith(target_domain):
+                if clean_name == target_domain or clean_name.endswith(
+                    "." + target_domain
+                ):
                     if is_crt_valid:
                         raw_active_candidates.add(clean_name)
                     else:
@@ -70,7 +67,7 @@ async def parse_crt_sh_subdomains(crt_data: list, target_domain: str) -> list:
 
         active_subs = {sub: None for sub in raw_active_candidates}
 
-        sem = asyncio.Semaphore(50)   # одновременных DNS-запросов
+        sem = asyncio.Semaphore(50)  # одновременных DNS-запросов
 
         async def check(sub: str):
             async with sem:
@@ -98,9 +95,6 @@ async def parse_crt_sh_subdomains(crt_data: list, target_domain: str) -> list:
         return {"active": {}, "stale": []}
 
 
-
-
-
 async def get_subdomains(domain: str):
     url = f"https://crt.sh/?q={domain}&output=json"
 
@@ -116,10 +110,11 @@ async def get_subdomains(domain: str):
 
     timeout = httpx.Timeout(10.0, connect=4.0)
 
-    async with httpx.AsyncClient(timeout=timeout, follow_redirects=True,
+    async with httpx.AsyncClient(
+        timeout=timeout,
+        follow_redirects=True,
         limits=httpx.Limits(max_connections=10, max_keepalive_connections=5),
     ) as client:
-
         for attempt in range(max_retries):
             try:
                 response = await client.get(url=url, headers=headers)
@@ -141,7 +136,6 @@ async def get_subdomains(domain: str):
 
                 last_error = f"HTTP {status_code}"
 
-
                 if status_code not in (429, 500, 502, 503, 504):
                     break
 
@@ -149,17 +143,16 @@ async def get_subdomains(domain: str):
                 last_error = type(e).__name__
 
             except Exception as e:
-                last_error = f"{type(e).__name__}: {e}"
+                last_error = console.print(f"{type(e).__name__}: {e}")
                 break
 
             if attempt < max_retries - 1:
                 console.print(f"Поптыка №{attempt}")
-                await asyncio.sleep(0.5 * (2 ** attempt))
+                await asyncio.sleep(0.5 * (2**attempt))
 
     ms = int((time.perf_counter() - start_time) * 1000)
 
     return {"active": {}, "stale": []}, status_code, ms, last_error
-
 
 
 async def dns_discover_graph(domain: str) -> dict:
@@ -177,16 +170,37 @@ async def dns_discover_graph(domain: str) -> dict:
     crt_sh_msg = "200"
     crt_sh_ms = 0
 
-    seen_nodes = set()
+    ripe_ok = True
+    ripe_msg = "OK"
+    ripe_ms = 0
 
-    def add_node(node_id: str, label: str, group: str, title: str = None):
-        if node_id not in seen_nodes:
-            node_data = {"id": node_id, "label": label, "group": group}
-            if title:
-                node_data["title"] = title
-                node_data["description"] = title
-            nodes.append(node_data)
-            seen_nodes.add(node_id)
+    seen_nodes = set()
+    node_index: dict[str, dict] = {}
+
+    def add_node(
+        node_id: str,
+        label: str,
+        group: str,
+        title: str = None,
+        details: dict = None,
+    ):
+        if node_id in seen_nodes:
+            return
+        node_data = {"id": node_id, "label": label, "group": group}
+        if title:
+            node_data["title"] = title
+            node_data["description"] = title
+        if details:
+            node_data["details"] = details
+        nodes.append(node_data)
+        node_index[node_id] = node_data
+        seen_nodes.add(node_id)
+
+    def update_node(node_id: str, details: dict):
+        """Добавляет поля в details уже созданного узла."""
+        node = node_index.get(node_id)
+        if node is not None:
+            node.setdefault("details", {}).update(details)
 
     def add_link(source: str, target: str, type_label: str):
         """Добавляет связь между узлами."""
@@ -200,7 +214,6 @@ async def dns_discover_graph(domain: str) -> dict:
 
     add_node(domain, domain, group="root")
 
-
     async def fetch_A():
         """
         Сбор IP-адресов домена (A / AAAA)
@@ -210,10 +223,13 @@ async def dns_discover_graph(domain: str) -> dict:
                 answers = await resolver.resolve(domain, record_type)
                 for rdata in answers:
                     ip_str = rdata.to_text()
+
+                    # Тут вызываем функцию о дополнительной инфе про ip при клике на ноду
+
                     add_node(ip_str, ip_str, group="ip")
                     add_link(domain, ip_str, type_label=record_type)
-            except Exception:
-                pass
+            except (dns.asyncresolver.NoAnswer, dns.asyncresolver.NXDOMAIN) as e:
+                last_error = console.print(f"{type(e).__name__}: {e}")
 
     async def fetch_CNAME():
         """
@@ -225,9 +241,8 @@ async def dns_discover_graph(domain: str) -> dict:
                 cname_target = rdata.to_text().strip(".")
                 add_node(cname_target, cname_target, group="domain")
                 add_link(domain, cname_target, type_label="CNAME")
-        except Exception:
-            pass
-
+        except (dns.asyncresolver.NoAnswer, dns.asyncresolver.NXDOMAIN) as e:
+            last_error = console.print(f"{type(e).__name__}: {e}")
 
     async def fetch_MX():
         """
@@ -248,10 +263,10 @@ async def dns_discover_graph(domain: str) -> dict:
                         ip_str = ip.to_text()
                         add_node(ip_str, ip_str, group="ip")
                         add_link(mail_host, ip_str, type_label="A")
-                except Exception:
-                    pass
+                except (dns.asyncresolver.NoAnswer, dns.asyncresolver.NXDOMAIN) as e:
+                    console.print(f"Запрос не удался (нет записи или домена): {e}")
         except Exception:
-            pass
+            console.print_exception()
 
     async def fetch_NS():
         """
@@ -270,10 +285,10 @@ async def dns_discover_graph(domain: str) -> dict:
                         ip_str = ip.to_text()
                         add_node(ip_str, ip_str, group="ip")
                         add_link(ns_host, ip_str, type_label="A")
-                except Exception:
-                    pass
+                except (dns.asyncresolver.NoAnswer, dns.asyncresolver.NXDOMAIN) as e:
+                    console.print(f"Запрос не удался (нет записи или домена): {e}")
         except Exception:
-            pass
+            console.print_exception()
 
     async def fetch_TXT():
         """
@@ -283,10 +298,10 @@ async def dns_discover_graph(domain: str) -> dict:
             answer = await resolver.resolve(domain, "TXT")
             for rdata in answer:
                 full_txt_line = "".join([b.decode("utf-8") for b in rdata.strings])
-    
+
                 if "v=spf1" in full_txt_line:
                     spf_node_id = f"SPF_{domain}"
-    
+
                     add_node(
                         node_id=spf_node_id,
                         label="Политика SPF",
@@ -294,13 +309,13 @@ async def dns_discover_graph(domain: str) -> dict:
                         title=full_txt_line,
                     )
                     add_link(domain, spf_node_id, type_label="TXT")
-    
+
                     tokens = full_txt_line.split()
-    
+
                     for token in tokens:
                         if token.startswith("v=spf1") or token.endswith("all"):
                             continue
-    
+
                         # 1. Если это доверенная подсеть (ip4 / ip6)
                         if token.startswith("ip4:") or token.startswith("ip6:"):
                             ip_subnet = token.split(":", 1)[1]
@@ -311,9 +326,11 @@ async def dns_discover_graph(domain: str) -> dict:
                                 title=f"Разрешенная подсеть отправки для {domain}",
                             )
                             add_link(
-                                spf_node_id, f"spf_sub:{ip_subnet}", type_label="allow_net"
+                                spf_node_id,
+                                f"spf_sub:{ip_subnet}",
+                                type_label="allow_net",
                             )
-    
+
                         elif token.startswith("include:"):
                             included_domain = token.split(":", 1)[1]
                             add_node(
@@ -327,7 +344,7 @@ async def dns_discover_graph(domain: str) -> dict:
                                 f"spf_inc:{included_domain}",
                                 type_label="include",
                             )
-    
+
                 elif "=" in full_txt_line:
                     service_key = full_txt_line.split("=", 1)[0]
                     add_node(
@@ -336,33 +353,29 @@ async def dns_discover_graph(domain: str) -> dict:
                         group="service",
                         title=full_txt_line,
                     )
-                    add_link(domain, f"{service_key}_{domain}", type_label="Verification")
-        except Exception:
-            pass
-
+                    add_link(
+                        domain, f"{service_key}_{domain}", type_label="Verification"
+                    )
+        except (dns.asyncresolver.NoAnswer, dns.asyncresolver.NXDOMAIN) as e:
+            last_error = console.print(f"{type(e).__name__}: {e}")
 
     async def make_subdomains_graph():
         nonlocal crt_sh_ok, crt_sh_msg, crt_sh_ms
 
         try:
-            subdomains_data, crt_status, request_ms, crt_err = await get_subdomains(domain)
+            subdomains_data, crt_status, request_ms, crt_err = await get_subdomains(
+                domain
+            )
 
             crt_sh_ok = crt_status == 200
-            crt_sh_msg = "OK" if crt_sh_ok else (
-                crt_err or f"HTTP {crt_status}"
-            )
+            crt_sh_msg = "OK" if crt_sh_ok else (crt_err or f"HTTP {crt_status}")
             crt_sh_ms = request_ms
 
             active_subs = subdomains_data.get("active", {})
             stale_subs = subdomains_data.get("stale", [])
 
-
             osint_root_id = f"osint_subdomains_root:{domain}"
-            add_node(
-                osint_root_id, 
-                "Доменная структура (crt.sh)", 
-                group="mx"
-            )
+            add_node(osint_root_id, "Доменная структура (crt.sh)", group="mx")
             add_link(domain, osint_root_id, type_label="OSINT")
 
             if active_subs:
@@ -372,12 +385,17 @@ async def dns_discover_graph(domain: str) -> dict:
                     f"Активные поддомены ({len(active_subs)})",
                     group="subdomain",
                 )
-                add_link(osint_root_id, active_folder_id, type_label="sub")  
+                add_link(osint_root_id, active_folder_id, type_label="sub")
 
                 for sub, ips in active_subs.items():
                     if sub == domain:
                         continue
-                    add_node(sub, sub, group="domain", title=f"Активный поддомен. Разрешенные IP: {ips}")
+                    add_node(
+                        sub,
+                        sub,
+                        group="domain",
+                        title=f"Активный поддомен. Разрешенные IP: {ips}",
+                    )
                     add_link(active_folder_id, sub, type_label="Sub")
 
             if stale_subs:
@@ -388,12 +406,17 @@ async def dns_discover_graph(domain: str) -> dict:
                     group="security",
                     title="Внимание! Обнаружены поддомены с истекшими SSL-сертификатами или отсутствием ответов от DNS-серверов.",
                 )
-                add_link(osint_root_id, stale_folder_id, type_label="TXT")  
+                add_link(osint_root_id, stale_folder_id, type_label="TXT")
 
                 for sub in stale_subs:
                     if sub == domain:
                         continue
-                    add_node(sub, sub, group="stale", title="Потенциально заброшенный поддомен периметра. Рекомендуется аудит DNS-зон.")
+                    add_node(
+                        sub,
+                        sub,
+                        group="stale",
+                        title="Потенциально заброшенный поддомен периметра. Рекомендуется аудит DNS-зон.",
+                    )
                     add_link(stale_folder_id, sub, type_label="Stale")
 
         except Exception as e:
@@ -401,35 +424,70 @@ async def dns_discover_graph(domain: str) -> dict:
             crt_sh_msg = f"{type(e).__name__}: {e}"
             console.print_exception()
 
-
         return {
-        "nodes": nodes,
-        "links": links,
-        "meta": {
-            "sources": {
-                "dns": {"ok": True},
-                "crt.sh": {"ok": crt_sh_ok, "message": crt_sh_msg, "ms": crt_sh_ms},
-            }
-        },
-    }
+            "nodes": nodes,
+            "links": links,
+            "meta": {
+                "sources": {
+                    "dns": {"ok": True},
+                    "crt.sh": {"ok": crt_sh_ok, "message": crt_sh_msg, "ms": crt_sh_ms},
+                }
+            },
+        }
 
+    async def enrich_with_ripe():
+        """Обогащение всех IP данными RIPEstat: префикс, ASN, апстримы, геолокация, контакты."""
+        nonlocal ripe_ok, ripe_msg, ripe_ms
 
+        ips = [
+            n["id"]
+            for n in nodes
+            if n["group"] == "ip" and not n["id"].startswith("spf_sub:")
+        ]
+        if not ips:
+            return
 
-    tasks = [
-        fetch_A(),
-        fetch_CNAME(),
-        fetch_MX(),
-        fetch_NS(),
-        fetch_TXT(),
-        make_subdomains_graph()
-    ]
+        try:
+            data = await asyncio.wait_for(enrich_ips(ips), timeout=30)
+            build_ip_graph(data, add_node, add_link, update_node)
+            ripe_ms = data["ms"]
+            if data["errors"]:
+                ripe_ok = False
+                ripe_msg = (
+                    f"{len(data['errors'])} из {data['calls']} запросов не удались"
+                )
+                console.print(f"[yellow]RIPEstat: {data['errors'][:5]}[/yellow]")
+        except TimeoutError:
+            ripe_ok = False
+            ripe_msg = "таймаут 30 с"
+        except Exception as e:
+            ripe_ok = False
+            ripe_msg = f"{type(e).__name__}: {e}"
+            console.print_exception()
 
-    results = await asyncio.gather(*tasks, return_exceptions=True)
+    async def dns_then_ripe():
+        # IP-адреса нужны для RIPEstat, поэтому сначала DNS, потом обогащение
+        parts = await asyncio.gather(
+            fetch_A(),
+            fetch_CNAME(),
+            fetch_MX(),
+            fetch_NS(),
+            fetch_TXT(),
+            return_exceptions=True,
+        )
+        for part in parts:
+            if isinstance(part, Exception):
+                console.print(f"[red]Ошибка DNS Discovery: {part}[/red]")
+        await enrich_with_ripe()
+
+    # crt.sh и цепочка «DNS -> RIPEstat» идут параллельно
+    results = await asyncio.gather(
+        dns_then_ripe(), make_subdomains_graph(), return_exceptions=True
+    )
 
     for result in results:
         if isinstance(result, Exception):
             console.print(f"[red]Ошибка DNS Discovery: {result}[/red]")
-
 
     return {
         "nodes": nodes,
@@ -438,8 +496,7 @@ async def dns_discover_graph(domain: str) -> dict:
             "sources": {
                 "dns": {"ok": True},
                 "crt.sh": {"ok": crt_sh_ok, "message": crt_sh_msg, "ms": crt_sh_ms},
+                "ripestat": {"ok": ripe_ok, "message": ripe_msg, "ms": ripe_ms},
             }
         },
     }
-
-

@@ -2,6 +2,7 @@ import asyncio
 from typing import Annotated
 
 import typer
+import httpx
 from rich.console import Console
 
 app = typer.Typer(
@@ -19,9 +20,18 @@ def main():
     pass
 
 
+
+@app.command()
+def test(ip: Annotated[str, typer.Argument(...)] = ""):
+    from services.ip_info import fetch_ip_base_info
+
+    asyncio.run(fetch_ip_base_info(ip))
+
+
+
 @app.command()
 def dns(domain: Annotated[str, typer.Argument(..., help="target")]):
-    from dns_discovery import dns_discover_graph
+    from services.dns_discovery import dns_discover_graph
 
     debug = False
 
@@ -37,4 +47,5 @@ def dns(domain: Annotated[str, typer.Argument(..., help="target")]):
 
 
 if __name__ == "__main__":
+
     app()

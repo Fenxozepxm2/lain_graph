@@ -8,7 +8,7 @@ root_path = Path(__file__).resolve().parent.parent
 if str(root_path) not in sys.path:
     sys.path.append(str(root_path))
 
-from dns_discovery import dns_discover_graph
+from services.dns_discovery import dns_discover_graph
 
 app = FastAPI(title="DNS Graph API")
 
