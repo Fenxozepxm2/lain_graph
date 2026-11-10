@@ -1,16 +1,9 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import App from './App.tsx'
-import './App.css' 
-
-const EMPTY_INITIAL_DATA = {
-  nodes: [],
-  links: []
-};
+import App from './App_copy.jsx' // Если у вас файл App в формате .jsx, убедитесь, что расширение указано верно
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {/* Передаем заглушку в пропсы компонента */}
-    <App data={EMPTY_INITIAL_DATA} />
+    <App />
   </React.StrictMode>,
 )
