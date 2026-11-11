@@ -1,6 +1,7 @@
 import asyncio
 import time
 from datetime import datetime
+from datetime import datetime, timezone
 
 import dns.asyncresolver
 import httpx
@@ -31,24 +32,34 @@ async def parse_crt_sh_subdomains(crt_data: list, target_domain: str) -> list:
     resolver.nameservers = ["8.8.8.8", "8.8.4.4", "1.1.1.1", "1.0.0.1"]
     resolver.timeout = 3.0  # Таймаут на ответ от сервера
     resolver.lifetime = 5.0  # Общее время ожидания запроса
-    current_date = datetime.utcnow()
+    current_date = datetime.now(timezone.utc)
 
     raw_active_candidates = set()
     raw_stale_candidates = set()
 
+    
+    
     try:
         # Собираем всх кандидаты из сертификатов
         for item in crt_data:
             name_value = item.get("name_value", "").lower()
             not_after_str = item.get("not_after", "")
+            clean_date_str = not_after_str.replace("Z", "+00:00")
+
 
             if not name_value:
                 continue
 
             try:
-                not_after = datetime.strptime(not_after_str, "%Y-%m-%dT%H:%M:%S")
+                not_after = datetime.fromisoformat(clean_date_str)
+                
+                if not_after.tzinfo is None:
+                    not_after = not_after.replace(tzinfo=timezone.utc)
+                    
                 is_crt_valid = current_date < not_after
-            except ValueError:
+                
+            except ValueError as e:
+                console.print(e)
                 is_crt_valid = False
 
             names = name_value.split("\n")
@@ -98,7 +109,7 @@ async def parse_crt_sh_subdomains(crt_data: list, target_domain: str) -> list:
 async def get_subdomains(domain: str):
     url = f"https://crt.sh/?q={domain}&output=json"
 
-    max_retries = 5
+    max_retries = 10
     last_error = ""
     status_code = 503
     start_time = time.perf_counter()
@@ -123,10 +134,11 @@ async def get_subdomains(domain: str):
 
                 if status_code == 200:
                     data = response.json()
+                    
+                    
                     http_ms = int((time.perf_counter() - start_time) * 1000)
 
                     subdomains = await parse_crt_sh_subdomains(data, domain)
-
                     total_ms = int((time.perf_counter() - start_time) * 1000)
                     console.print(
                         f"crt.sh: HTTP+JSON {http_ms} мс, резолв поддоменов {total_ms - http_ms} мс, "

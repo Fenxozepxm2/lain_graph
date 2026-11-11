@@ -43,8 +43,7 @@ async def get_domains_from_ip(ip_address, session: AsyncClient) -> list:
         return {"err": e}
 
 
-
-async def check_domain(domain: list, session: AsyncClient) -> dict:
+async def check_domain(domain: str, session: AsyncClient) -> dict:
     url = f"https://{domain}"
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
@@ -62,7 +61,7 @@ async def check_domain(domain: list, session: AsyncClient) -> dict:
                     "status": "redirect",
                     "code": response.status_code,
                     "redirect_to": final_target
-                }
+                }           
             
             # Если домен успешно работает сам по себе
             elif response.status_code == 200:
@@ -77,7 +76,7 @@ async def check_domain(domain: list, session: AsyncClient) -> dict:
                 
         except httpx.ConnectTimeout:
             return {"domain": domain, "status": "timeout", "code": "Timeout"}
-        except httpx.ConnectError as e:
+        except httpx.ConnectError:
             return {"domain": domain, "status": "dead/no-dns", "code": "ConnectError"}
         except httpx.HTTPError as e:
             return {"domain": domain, "status": "http_error", "code": str(type(e).__name__)}
@@ -101,6 +100,7 @@ async def arkestor(ip_address: str) -> list:
 
         results = await asyncio.gather(*(check_domain(dom, session) for dom in domains), return_exceptions=True)
 
+        
         return results
 
 
