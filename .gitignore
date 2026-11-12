@@ -14,3 +14,6 @@ wheels/
 
 # frontend
 node_modules/
+
+
+dns_discovery.py.bak
