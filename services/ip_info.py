@@ -137,7 +137,7 @@ async def fetch_contacts(rc: RipeClient, prefix: str) -> dict:
 async def fetch_asn_neighbours(rc: RipeClient, asn: str) -> dict:
     """
     Связи между провайдерами.
-    ВАЖНО: ручка принимает ASN (AS36459), а не префикс, как было в старой версии.
+    ВАЖНО: ручка принимает ASN (AS36459).
     type == "left" это соседи ближе к сборщикам маршрутов, то есть апстримы.
     """
     data = await rc.get("asn-neighbours", f"AS{asn}")
