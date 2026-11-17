@@ -1,0 +1,40 @@
+from datetime import datetime
+from functools import wraps
+
+from sqlalchemy import Integer, func
+from sqlalchemy.ext.asyncio import (
+    AsyncAttrs,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, declared_attr, mapped_column
+
+from ...config import load_config
+
+config = load_config()
+
+
+engine = create_async_engine(config.database.url, echo=True)
+
+async_session_maker = async_sessionmaker(
+    bind=engine,
+    class_=AsyncSession,
+    expire_on_commit=False
+)
+
+def connection(method):
+    @wraps(method)
+    async def wrapper(*args, **kwargs):
+        async with async_session_maker() as session:
+            try:
+                result = await method(*args, session=session, **kwargs)
+                await session.commit()  # Фиксируем изменения, если все прошло без ошибок
+                return result
+            except Exception as e:
+                await session.rollback()  # Откатываем при любой ошибке
+                raise e
+
+    return wrapper
+
+

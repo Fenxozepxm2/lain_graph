@@ -6,11 +6,14 @@ import asyncio
 import ipaddress
 from typing import Any
 
+from rich.console import Console
+
 from .crtsh import discover_subdomains
 from .dns_records import discover_dns
 from .graph import build_dns_graph
 from .mail import discover_mail
 
+console = Console()
 
 def _collect_ips(*payloads: dict[str, Any]) -> list[str]:
     """Собирает только одиночные IP-адреса."""
@@ -95,6 +98,13 @@ async def investigate_domain(domain: str) -> dict[str, Any]:
         }
 
     graph = build_dns_graph(domain, dns_data, mail_data, subdomain_data)
+    
+    # 'w' — режим перезаписи (если файла нет, он создастся; если есть — очистится)
+    # with open('example.txt', 'w', encoding='utf-8') as file:
+    #     file.write(f"{graph.nodes}\n")
+    #     file.write(f"{graph.links}")
+
+    
 
     ips = _collect_ips(dns_data, mail_data, subdomain_data)
     ripe_status = await _enrich_with_ripe(graph, ips)

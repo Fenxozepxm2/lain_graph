@@ -12,6 +12,9 @@ class GraphBuilder:
         self._node_index: dict[str, dict[str, Any]] = {}
         self._link_keys: set[tuple[str, str, str]] = set()
 
+    
+    
+    
     def add_node(
         self,
         node_id: str,
@@ -131,23 +134,56 @@ def build_dns_graph(domain: str, dns_data: dict, mail_data: dict, subdomain_data
 
     if all_subs:
         root_id = f"ct_root:{domain}"
-        graph.add_node(root_id, "Certificate Transparency", "service")
-        graph.add_link(domain, root_id, "CT")
+        graph.add_node(root_id, "Доменная структура (crt.sh)", "subdomain", title="Поддомены из сертификатов")
+        graph.add_link(domain, root_id, "OSINT")
 
     if resolved:
         folder_id = f"folder_resolved:{domain}"
-        graph.add_node(folder_id, f"Разрешаются DNS ({len(resolved)})", "subdomain")
-        graph.add_link(f"ct_root:{domain}", folder_id, "DNS resolved")
+        graph.add_node(folder_id, f"Активные поддомены ({len(resolved)})", "subdomain")
+        graph.add_link(f"ct_root:{domain}", folder_id, "sub")
+
+        for record in resolved:
+            name = record["domain"]
+            if name == domain:
+                continue
+            ips_str = ", ".join(record.get("ips", []))
+            # 1. Группа строго 'subdomain' (не 'domain'!)
+            # 2. IP пишем в title, а не отдельными нодами со связями
+            graph.add_node(
+                name,
+                name,
+                "subdomain",
+                title=f"Активный поддомен. IP: {ips_str}" if ips_str else "Активный поддомен",
+                details={
+                    "dns_status": "resolved",
+                    "ips": record.get("ips", []),
+                    "certificate_status": record.get("certificate_status"),
+                },
+            )
+            graph.add_link(folder_id, name, "Sub")
 
     if unresolved:
-        folder_id = f"folder_unresolved:{domain}"
-        graph.add_node(
-            folder_id,
-            f"Не разрешаются DNS ({len(unresolved)})",
-            "stale",
-            title="Отсутствие DNS-ответа не доказывает, что актив заброшен.",
-        )
-        graph.add_link(f"ct_root:{domain}", folder_id, "DNS unresolved")
+        folder_stale = f"folder_unresolved:{domain}"
+        # Для заброшенных в Demo.ts используется группа 'stale'
+        graph.add_node(folder_stale, f"Заброшенные активы ({len(unresolved)})", "stale")
+        graph.add_link(f"ct_root:{domain}", folder_stale, "Stale")
+
+        for record in unresolved:
+            name = record["domain"]
+            if name == domain:
+                continue
+            graph.add_node(
+                name,
+                name,
+                "stale",
+                title="Потенциально заброшенный поддомен. Рекомендуется аудит DNS-зон.",
+                details={
+                    "dns_status": "unresolved",
+                    "certificate_status": record.get("certificate_status"),
+                },
+            )
+            graph.add_link(folder_stale, name, "Stale")
+
 
     for record in resolved:
         name = record["domain"]
@@ -175,3 +211,5 @@ def build_dns_graph(domain: str, dns_data: dict, mail_data: dict, subdomain_data
         graph.add_link(f"folder_unresolved:{domain}", name, "Subdomain")
 
     return graph
+
+

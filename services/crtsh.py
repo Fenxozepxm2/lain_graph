@@ -6,6 +6,7 @@ import asyncio
 import time
 from datetime import datetime, timezone
 from typing import Any
+from rich.console import Console
 
 import httpx
 
@@ -16,6 +17,7 @@ from .config import (
 )
 from .resolver import check_hostnames
 
+console = Console()
 
 def _is_in_scope(name: str, domain: str) -> bool:
     name = name.lower().strip().rstrip(".")
@@ -77,6 +79,7 @@ async def fetch_crtsh(domain: str) -> tuple[list[dict[str, Any]], int, int, str]
         limits=httpx.Limits(max_connections=10, max_keepalive_connections=5),
     ) as client:
         for attempt in range(CRTSH_MAX_RETRIES):
+            console.print(f"Попытка №{attempt + 1}")
             try:
                 response = await client.get(url, params=params, headers=headers)
                 status_code = response.status_code
