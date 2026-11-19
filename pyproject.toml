@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
     "asyncio>=4.0.0",
     "asyncpg>=0.32.0",
     "bs4>=0.0.2",
