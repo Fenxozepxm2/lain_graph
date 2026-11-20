@@ -73,14 +73,14 @@ class Relationship(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     source_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("entity.id")
+        Integer, ForeignKey("entity.id"), unique=True
     )
         
     target_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("entity.id")
+        Integer, ForeignKey("entity.id"), unique=True
     )
     
-    type: Mapped[str] = mapped_column(nullable=False, server_default="")
+    type: Mapped[str] = mapped_column(nullable=False, server_default="", unique=True)
     
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, server_default=func.now())
         
@@ -185,9 +185,9 @@ class InvestigationEntity(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     
 
-    investigation_id: Mapped[int] = mapped_column(Integer, ForeignKey("investigations.id"))
+    investigation_id: Mapped[int] = mapped_column(Integer, ForeignKey("investigations.id"), unique=True)
     
-    entity_id: Mapped[int] = mapped_column(Integer, ForeignKey("entity.id"))
+    entity_id: Mapped[int] = mapped_column(Integer, ForeignKey("entity.id"), unique=True)
     
     discovered_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, server_default=func.now())
     
@@ -266,7 +266,7 @@ class Entity_details(Base):
     
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     
-    entity_id: Mapped[int] = mapped_column(Integer, ForeignKey("entity.id"))
+    entity_id: Mapped[int] = mapped_column(Integer, ForeignKey("entity.id"), unique=True)
     
     details: Mapped[dict[str, Any]] = mapped_column(JSONB)
     

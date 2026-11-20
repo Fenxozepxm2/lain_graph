@@ -72,6 +72,8 @@ async def investigate_domain(domain: str) -> dict[str, Any]:
         raise ValueError("domain не должен быть пустым")
 
     # Независимые сборщики выполняются параллельно.
+    
+    # тут мы получаем полную информацию по расследованию
     results = await asyncio.gather(
         discover_dns(domain),
         discover_mail(domain),
@@ -79,9 +81,13 @@ async def investigate_domain(domain: str) -> dict[str, Any]:
         return_exceptions=True,
     )
 
+    
+    # здесь распарсиваем результаты
     dns_data, mail_data, subdomain_data = results
     errors: dict[str, str] = {}
 
+    
+    # проверяем на ошибки
     if isinstance(dns_data, Exception):
         errors["dns"] = f"{type(dns_data).__name__}: {dns_data}"
         dns_data = {"domain": domain, "records": {}, "nameservers": [], "errors": errors}
@@ -97,6 +103,8 @@ async def investigate_domain(domain: str) -> dict[str, Any]:
             "source": {"ok": False, "message": errors["crt.sh"], "ms": 0},
         }
 
+    
+    # строим базовый граф 
     graph = build_dns_graph(domain, dns_data, mail_data, subdomain_data)
     
     # 'w' — режим перезаписи (если файла нет, он создастся; если есть — очистится)
@@ -105,7 +113,7 @@ async def investigate_domain(domain: str) -> dict[str, Any]:
     #     file.write(f"{graph.links}")
 
     
-
+    # дополняем граф инфой из ripestat
     ips = _collect_ips(dns_data, mail_data, subdomain_data)
     ripe_status = await _enrich_with_ripe(graph, ips)
 
