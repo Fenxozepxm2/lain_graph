@@ -73,20 +73,20 @@ class Relationship(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     source_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("entity.id"), unique=True
+        Integer, ForeignKey("entity.id")
     )
         
     target_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("entity.id"), unique=True
+        Integer, ForeignKey("entity.id")
     )
     
-    type: Mapped[str] = mapped_column(nullable=False, server_default="", unique=True)
+    type: Mapped[str] = mapped_column(nullable=False, server_default="")
     
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, server_default=func.now())
         
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, server_default=func.now())
     
-    meta_info: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    meta_info: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=True)
 
     source_id_connect: Mapped["Entity"] = relationship(
         foreign_keys=[source_id],
@@ -267,7 +267,7 @@ class Entity_details(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     
     entity_id: Mapped[int] = mapped_column(Integer, ForeignKey("entity.id"), unique=True)
-    
+        
     details: Mapped[dict[str, Any]] = mapped_column(JSONB)
     
     entity_id_connection: Mapped["Entity"] = relationship(

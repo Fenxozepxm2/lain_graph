@@ -1,11 +1,11 @@
 
-from sqlalchemy.ext.asyncio import async_sessionmaker, AsyncSession
-
+from classes.entityRepo import EntityRepository
+from classes.relaRepo import RelationshipsRepo
 from database import async_session_maker
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 
-
-class UnitOfWork():
+class UnitOfWork:
     def __init__(self, session_factory: async_sessionmaker[AsyncSession] = async_session_maker):
         self._session_factory = session_factory
         
@@ -14,6 +14,9 @@ class UnitOfWork():
         
         # тут подключаем все наши репозитории
         # self.scan = Repository(self.session)
+        self.entity = EntityRepository(self.session)
+        self.relationships = RelationshipsRepo(self.session)
+        
         
         return self
         

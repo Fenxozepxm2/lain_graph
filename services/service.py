@@ -13,6 +13,9 @@ from .dns_records import discover_dns
 from .graph import build_dns_graph
 from .mail import discover_mail
 
+
+from repository.uow import UnitOfWork
+
 console = Console()
 
 def _collect_ips(*payloads: dict[str, Any]) -> list[str]:
@@ -71,8 +74,7 @@ async def investigate_domain(domain: str) -> dict[str, Any]:
     if not domain:
         raise ValueError("domain не должен быть пустым")
 
-    # Независимые сборщики выполняются параллельно.
-    
+    # Независимые сборщики выполняются параллельно
     # тут мы получаем полную информацию по расследованию
     results = await asyncio.gather(
         discover_dns(domain),
@@ -117,6 +119,14 @@ async def investigate_domain(domain: str) -> dict[str, Any]:
     ips = _collect_ips(dns_data, mail_data, subdomain_data)
     ripe_status = await _enrich_with_ripe(graph, ips)
 
+    
+    # async with UnitOfWork() as uow:
+    #     nodes = await uow.entity.insert_nodes(graph.nodes)
+    #     console.print(nodes)
+    #     links = await uow.relationships.insert_links(graph.links)
+    #     console.print(links)
+
+
     return {
         "nodes": graph.nodes,
         "links": graph.links,
@@ -145,7 +155,9 @@ async def investigate_domain(domain: str) -> dict[str, Any]:
 
 # Совместимость со старым названием функции.
 async def dns_discover_graph(domain: str) -> dict[str, Any]:
-    return await investigate_domain(domain)
+    result = await investigate_domain(domain)
+    console.print(result)
+    return result
 
 
 # Отдельный публичный сборщик DNS, если понадобится без графа.
