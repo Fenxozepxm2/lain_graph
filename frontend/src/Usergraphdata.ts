@@ -9,7 +9,7 @@ export type LoadStatus =
   | { kind: 'ok'; ms: number; nodes: number; at: string }
   | { kind: 'error'; message: string };
 
-const REQUEST_TIMEOUT_MS = 90_000;
+const REQUEST_TIMEOUT_MS = 120_000;
 
 export function useGraphData() {
   const [raw, setRaw] = useState<RawGraph | null>(null);

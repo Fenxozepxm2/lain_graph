@@ -4,17 +4,17 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
+from datetime import datetime
 from typing import Any
 
 from rich.console import Console
+
+from services.repository.uow import UnitOfWork
 
 from .crtsh import discover_subdomains
 from .dns_records import discover_dns
 from .graph import build_dns_graph
 from .mail import discover_mail
-
-
-from repository.uow import UnitOfWork
 
 console = Console()
 
@@ -43,6 +43,50 @@ def _collect_ips(*payloads: dict[str, Any]) -> list[str]:
                 add(value)
 
     return sorted(ips)
+
+
+def _build_meta(
+    dns_data: dict[str, Any],
+    subdomain_data: dict[str, Any],
+    errors: dict[str, str],
+    ripe_status: dict[str, Any],
+    graph: Any,
+    ips: set[str] | list[str],
+) -> dict[str, Any]:
+    dns_errors = dns_data.get("errors", {})
+    
+    sources = {
+        "dns": {
+            "ok": not bool(dns_errors),
+            "message": "; ".join(dns_errors.values()) or None,
+            "ms": 0,
+        },
+        "mail": {
+            "ok": "mail" not in errors,
+            "message": errors.get("mail"),
+            "ms": 0,
+        },
+        "crt.sh": subdomain_data.get(
+            "source",
+            {
+                "ok": "crt.sh" not in errors,
+                "message": errors.get("crt.sh"),
+                "ms": 0,
+            },
+        ),
+        "ripestat": ripe_status,
+    }
+
+    return {
+        "sources": sources,
+        "counts": {
+            "entities": len(graph.nodes),
+            "relationships": len(graph.links),
+            "ips": len(ips),
+        },
+    }
+
+
 
 
 async def _enrich_with_ripe(graph, ips: list[str]) -> dict[str, Any]:
@@ -83,6 +127,7 @@ async def investigate_domain(domain: str) -> dict[str, Any]:
         return_exceptions=True,
     )
 
+    started_at = datetime.utcnow()
     
     # здесь распарсиваем результаты
     dns_data, mail_data, subdomain_data = results
@@ -120,37 +165,79 @@ async def investigate_domain(domain: str) -> dict[str, Any]:
     ripe_status = await _enrich_with_ripe(graph, ips)
 
     
-    # async with UnitOfWork() as uow:
-    #     nodes = await uow.entity.insert_nodes(graph.nodes)
-    #     console.print(nodes)
-    #     links = await uow.relationships.insert_links(graph.links)
-    #     console.print(links)
+    meta = _build_meta(
+        dns_data=dns_data,
+        subdomain_data=subdomain_data,
+        errors=errors,
+        ripe_status=ripe_status,
+        graph=graph,
+        ips=ips,
+    )
+    try:
+        async with UnitOfWork() as uow:
+            
+            mapping = await uow.entity.insert_nodes(graph.nodes)
+            console.print(mapping)
+            root_entity_id = mapping[domain]
+            console.print(root_entity_id)
 
+            investigation_id = await uow.investigation.create(root_entity_id=root_entity_id)
+            console.print(investigation_id)
+            
+            await uow.investigation.attach_entities(
+                investigation_id=investigation_id,
+                entity_ids=list(mapping.values()),
+                root_entity_id=root_entity_id,
+            )
 
+            run_id = await uow.discovery.create_run(
+                investigation_id=investigation_id,
+                started_at=started_at,
+            )
+            console.print(run_id)
+            
+            await uow.discovery.insert_source_results(
+                run_id=run_id,
+                sources_meta=meta["sources"],
+            )
+
+            rel_ids = await uow.relationships.insert_links(graph.links, mapping)
+            console.print(rel_ids)
+            
+            await uow.discovery.insert_observations(run_id=run_id, relationship_ids=rel_ids)
+
+            await uow.commit()
+    except Exception as e:
+        console.print_exception()  # покажет точную строчку и текст ошибки от PostgreSQL
+        raise
+        
+        
     return {
-        "nodes": graph.nodes,
-        "links": graph.links,
-        "meta": {
-            "sources": {
-                "dns": {
-                    "ok": not bool(dns_data.get("errors")),
-                    "message": "; ".join(dns_data.get("errors", {}).values()) or None,
+            "nodes": graph.nodes,
+            "links": graph.links,
+            "meta": {
+                "sources": {
+                    "dns": {
+                        "ok": not bool(dns_data.get("errors")),
+                        "message": "; ".join(dns_data.get("errors", {}).values()) or None,
+                    },
+                    "mail": {"ok": "mail" not in errors, "message": errors.get("mail")},
+                    "crt.sh": subdomain_data.get("source", {
+                        "ok": "crt.sh" not in errors,
+                        "message": errors.get("crt.sh"),
+                        "ms": 0,
+                    }),
+                    "ripestat": ripe_status,
                 },
-                "mail": {"ok": "mail" not in errors, "message": errors.get("mail")},
-                "crt.sh": subdomain_data.get("source", {
-                    "ok": "crt.sh" not in errors,
-                    "message": errors.get("crt.sh"),
-                    "ms": 0,
-                }),
-                "ripestat": ripe_status,
+                "counts": {
+                    "entities": len(graph.nodes),
+                    "relationships": len(graph.links),
+                    "ips": len(ips),
+                },
             },
-            "counts": {
-                "entities": len(graph.nodes),
-                "relationships": len(graph.links),
-                "ips": len(ips),
-            },
-        },
     }
+
+
 
 
 # Совместимость со старым названием функции.

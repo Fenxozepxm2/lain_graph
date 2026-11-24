@@ -1,8 +1,10 @@
 import tomllib
 from dataclasses import dataclass
+from pathlib import Path
 
-
-
+# BASE_DIR = Path(__file__).resolve().parent
+# CONFIG_PATH = BASE_DIR / "settings.toml"
+BASE_DIR = Path(__file__).resolve().parent
 
 @dataclass
 class BotDatabaseConf:
@@ -15,7 +17,8 @@ class Config:
 
 
 def load_config() -> Config:
-    with open("settings.toml", "rb") as f:
+    config_path = BASE_DIR / "settings.toml"
+    with open(config_path, "rb") as f:
         data = tomllib.load(f)
     return Config(
         database=BotDatabaseConf(url=data["database"]["url"]),

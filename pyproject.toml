@@ -22,13 +22,15 @@ dependencies = [
     "uvicorn>=0.54.0",
 ]
 
-
-[tool.uv]
-package = false
-
 [project.scripts]
 lain = "__main__:main"
 
+[tool.uv]
+package = true
+
 [build-system]
-requires = ["uv_build>=0.12.17,<0.13.0"]
-build-backend = "uv_build"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["backend", "services", "config.py", "__main__.py"]

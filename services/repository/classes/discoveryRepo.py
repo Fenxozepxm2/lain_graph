@@ -1,0 +1,78 @@
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import func
+
+from services.repository.models import DiscoveryRun, Observation, SourceResult
+
+
+class DiscoveryRunRepository:
+    def __init__(self, session: AsyncSession):
+        self.session = session
+
+    async def create_run(
+        self,
+        investigation_id: int,
+        started_at: datetime,
+        status: str = "finished",
+    ) -> int:
+        stmt = (
+            pg_insert(DiscoveryRun)
+            .values(
+                investigation_id=investigation_id,
+                started_at=started_at,
+                finished_at=func.now(),
+                status=status,
+            )
+            .returning(DiscoveryRun.id)
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one()
+
+    async def insert_source_results(
+        self,
+        run_id: int,
+        sources_meta: dict[str, dict[str, Any]],
+    ) -> None:
+        if not sources_meta:
+            return
+
+        rows = []
+        for source_name, info in sources_meta.items():
+            is_ok = bool(info.get("ok", False))
+            rows.append({
+                "discovery_run_id": run_id,
+                "source": source_name,
+                "status": "success" if is_ok else "error",
+                "duration_ms": int(info.get("ms", 0)),
+                "error_msg": info.get("message") or "",
+            })
+
+        stmt = pg_insert(SourceResult).values(rows)
+        await self.session.execute(stmt)
+
+    async def insert_observations(
+        self,
+        run_id: int,
+        relationship_ids: list[int],
+    ) -> None:
+        if not relationship_ids:
+            return
+
+        rows = [
+            {
+                "relationship_id": rel_id,
+                "discovery_run_id": run_id,
+                "observed_at": func.now(),
+                "first_seen": func.now(),
+                "last_seen": func.now(),
+                "source": "investigate_domain",
+                "raw_data": {},
+            }
+            for rel_id in relationship_ids
+        ]
+
+        stmt = pg_insert(Observation).values(rows)
+        await self.session.execute(stmt)

@@ -133,7 +133,7 @@ class Observation(Base):
         back_populates="observations_connect"
     )
     
-    discovery_run_conn: Mapped[list["DiscoveryRuns"]] = relationship(
+    discovery_run_conn: Mapped[list["DiscoveryRun"]] = relationship(
         back_populates="observations_connect"
     )
     
@@ -171,7 +171,7 @@ class Investigation(Base):
         back_populates="invest_id_conn", uselist=False
     )
     
-    discover_runs_conn: Mapped[list["DiscoveryRuns"]] = relationship(
+    discover_runs_conn: Mapped[list["DiscoveryRun"]] = relationship(
         back_populates="investigation_id_connect",
         cascade="all, delete-orphan"
     )
@@ -182,12 +182,17 @@ class InvestigationEntity(Base):
     Какие сущности относятся к какому расследованию
     """
     __tablename__ = "investigation_entity"
+    __table_args__ = (
+        UniqueConstraint("investigation_id", "entity_id", name="uq_inv_entity"),
+    )
+    
+    
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     
 
-    investigation_id: Mapped[int] = mapped_column(Integer, ForeignKey("investigations.id"), unique=True)
+    investigation_id: Mapped[int] = mapped_column(Integer, ForeignKey("investigations.id"))
     
-    entity_id: Mapped[int] = mapped_column(Integer, ForeignKey("entity.id"), unique=True)
+    entity_id: Mapped[int] = mapped_column(Integer, ForeignKey("entity.id"))
     
     discovered_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, server_default=func.now())
     
@@ -206,7 +211,7 @@ class InvestigationEntity(Base):
 
 
 
-class DiscoveryRuns(Base):
+class DiscoveryRun(Base):
     """
     Отдельные запуски сбора данных
     """
@@ -226,7 +231,7 @@ class DiscoveryRuns(Base):
         back_populates="discover_runs_conn"
     )
 
-    source_results_conn: Mapped[list["SourceResults"]] = relationship(
+    source_results_conn: Mapped[list["SourceResult"]] = relationship(
         back_populates="", 
         cascade="all, delete-orphan"
     )
@@ -237,7 +242,7 @@ class DiscoveryRuns(Base):
     
 
 
-class SourceResults(Base):
+class SourceResult(Base):
     """
     Статус каждого источника(crt.sh, ripestat) в конкретном запуске
     """

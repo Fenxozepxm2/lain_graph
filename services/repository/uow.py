@@ -1,8 +1,11 @@
 
-from classes.entityRepo import EntityRepository
-from classes.relaRepo import RelationshipsRepo
-from database import async_session_maker
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from services.repository.classes.discoveryRepo import DiscoveryRunRepository
+from services.repository.classes.entityRepo import EntityRepository
+from services.repository.classes.investigationRepo import InvestigationRepository
+from services.repository.classes.relaRepo import RelationshipsRepo
+from services.repository.database import async_session_maker
 
 
 class UnitOfWork:
@@ -16,7 +19,8 @@ class UnitOfWork:
         # self.scan = Repository(self.session)
         self.entity = EntityRepository(self.session)
         self.relationships = RelationshipsRepo(self.session)
-        
+        self.discovery = DiscoveryRunRepository(self.session)
+        self.investigation = InvestigationRepository(self.session)
         
         return self
         

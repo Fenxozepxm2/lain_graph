@@ -66,7 +66,7 @@ class EntityRepository:
         
         # получем уникальные ноды по "value": "item" 
         for item in items:
-            value = item.get('label','')
+            value = item.get('id','')
             if value:
                 uniq_nodes[value] = item
         
