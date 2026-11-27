@@ -39,6 +39,10 @@ class InvestigationRepository:
         entity_ids: list[int],
         root_entity_id: int,
     ) -> None:
+        """
+        Заполняет таблицу InvestigationEntity
+        """
+    
         if not entity_ids:
             return
 

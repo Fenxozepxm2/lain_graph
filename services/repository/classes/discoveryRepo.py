@@ -18,6 +18,10 @@ class DiscoveryRunRepository:
         started_at: datetime,
         status: str = "finished",
     ) -> int:
+        """
+        Создает запись в DiscoveryRun и возвращает DiscoveryRun.id
+        """
+        
         stmt = (
             pg_insert(DiscoveryRun)
             .values(
