@@ -15,7 +15,7 @@ class DiscoveryRunRepository:
     async def create_run(
         self,
         investigation_id: int,
-        started_at: datetime,
+        started_at: datetime | None = None,
         status: str = "finished",
     ) -> int:
         """
@@ -26,7 +26,7 @@ class DiscoveryRunRepository:
             pg_insert(DiscoveryRun)
             .values(
                 investigation_id=investigation_id,
-                started_at=started_at,
+                started_at=started_at if started_at is not None else func.now(),
                 finished_at=func.now(),
                 status=status,
             )
@@ -61,6 +61,7 @@ class DiscoveryRunRepository:
         self,
         run_id: int,
         relationship_ids: list[int],
+        source: str | None = None
     ) -> None:
         if not relationship_ids:
             return
@@ -72,7 +73,7 @@ class DiscoveryRunRepository:
                 "observed_at": func.now(),
                 "first_seen": func.now(),
                 "last_seen": func.now(),
-                "source": "investigate_domain",
+                "source": source if source is not None else "investigate_domain",
                 "raw_data": {},
             }
             for rel_id in relationship_ids
