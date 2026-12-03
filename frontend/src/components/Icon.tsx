@@ -15,6 +15,11 @@ const PATHS = {
   chevronRight: '<path d="m9 6 6 6-6 6"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   play: '<path d="M7 4v16l13-8z"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+  folder: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>',
+  alert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/>',
+  check: '<path d="m5 12 5 5 9-10"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   link: '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
 } as const;
 
@@ -25,10 +30,15 @@ interface IconProps {
   size?: number;
   color?: string;
   strokeWidth?: number;
+  spin?: boolean;
 }
 
-export function Icon({ name, size = 16, color = 'currentColor', strokeWidth = 2 }: IconProps) {
-  const style: React.CSSProperties = { display: 'block', flexShrink: 0 };
+export function Icon({ name, size = 16, color = 'currentColor', strokeWidth = 2, spin = false }: IconProps) {
+  const style: React.CSSProperties = {
+    display: 'block',
+    flexShrink: 0,
+    animation: spin ? 'dmSpin 0.9s linear infinite' : undefined,
+  };
   return (
     <svg
       width={size}

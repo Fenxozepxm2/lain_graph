@@ -1,5 +1,5 @@
-import type { Model, Point, Ring } from './Types';
-import type { Metrics } from './Metrics';
+import type { Model, Point, Ring } from '../types';
+import type { Metrics } from './metrics';
 
 const TWO_PI = Math.PI * 2;
 const FIRST_LAYER = 150; // минимальный радиус первого слоя

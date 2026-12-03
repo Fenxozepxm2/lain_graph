@@ -1,9 +1,9 @@
-import type { Bounds, LayoutMode, Model, Point, Ring } from './Types';
+import type { Bounds, LayoutMode, Model, Point, Ring } from '../types';
 import { layoutOnion } from './Layoutonion';
 import { layoutTree } from './Layouttree';
-import type { Metrics } from './Metrics';
-import { nodeMetrics } from './Metrics';
-import { visibleKids } from './Models';
+import type { Metrics } from './metrics';
+import { nodeMetrics } from './metrics';
+import { visibleKids } from './model';
 
 export interface LayoutResult {
   visible: Set<string>;

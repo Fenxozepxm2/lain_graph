@@ -1,4 +1,4 @@
-import type { Model, Point } from './Types';
+import type { Model, Point } from '../types';
 import type { Metrics } from './Metrics';
 
 const H_GAP = 14; // зазор между обычными соседями

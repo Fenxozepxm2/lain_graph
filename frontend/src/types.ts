@@ -22,10 +22,26 @@ export interface SourceStatus {
   ms?: number;
 }
 
+/** Метаданные ответа бэка, уже приведённые к удобному виду (см. api.ts) */
+export interface GraphMeta {
+  sources: Record<string, SourceStatus>;
+  counts?: { entities: number; relationships: number; ips: number };
+  investigationId?: number;
+  runId?: number;
+}
+
 export interface RawGraph {
   nodes: RawNode[];
   links: RawLink[];
-  meta?: { sources?: Record<string, SourceStatus> };
+  meta?: GraphMeta;
+}
+
+/** Ответ ручки повторной попытки: только то, что нужно добавить в граф */
+export interface GraphPatch {
+  nodes: RawNode[];
+  links: RawLink[];
+  /** Статус HTTP-проверки, если ручка её тоже выполняла */
+  probe?: SourceStatus;
 }
 
 /* ───────────── Модель графа ───────────── */

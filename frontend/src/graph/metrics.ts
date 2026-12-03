@@ -1,6 +1,6 @@
-import type { MNode } from './Types';
-import { FONT } from './Theme';
-import { cleanLabel, shorten } from './Labels';
+import type { MNode } from '../types';
+import { FONT } from '../theme';
+import { cleanLabel, shorten } from './labels';
 
 export interface Metrics {
   /** «Пилюля» (корень и группы) или точка */

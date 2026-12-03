@@ -1,15 +1,15 @@
 import React, { useEffect, useRef } from 'react';
-import type { Camera, CamAnim } from './Camera';
-import { centerCamera, clamp, fitCamera, MAX_ZOOM, MIN_ZOOM } from './Camera';
-import type { LayoutResult } from './Layout';
-import { computeLayout } from './Layout';
-import type { Metrics } from './Metrics';
-import { EMPTY_MODEL } from './Models';
-import { badgeCenter, drawScene } from './Render';
-import { Scene } from './Scene';
-import { THEME } from './Theme';
-import type { LayoutMode, Model } from './Types';
-import { NodePopup } from './Nodepopup';
+import type { Camera, CamAnim } from '../graph/camera';
+import { centerCamera, clamp, fitCamera, MAX_ZOOM, MIN_ZOOM } from '../graph/camera';
+import type { LayoutResult } from '../graph/layout';
+import { computeLayout } from '../graph/layout';
+import type { Metrics } from '../graph/metrics';
+import { EMPTY_MODEL } from '../graph/model';
+import { badgeCenter, drawScene } from '../graph/render';
+import { Scene } from '../graph/scene';
+import { THEME } from '../theme';
+import type { LayoutMode, Model } from '../types';
+import { NodePopup } from './NodePopup';
 
 export interface CanvasApi {
   fit(): void;
@@ -27,6 +27,8 @@ interface Props {
   expanded: Set<string>;
   selectedId: string | null;
   mode: LayoutMode;
+  /** Меняется при полной загрузке графа. Дополнение графа (повтор источника) камеру и сцену не сбрасывает */
+  graphKey: number;
   focusRequest: FocusRequest | null;
   apiRef: { current: CanvasApi | null };
   onNodeClick: (id: string) => void;
@@ -49,6 +51,7 @@ interface CanvasState {
   layout: LayoutResult | null;
   metrics: Map<string, Metrics>;
   model: Model;
+  graphKey: number;
   mode: LayoutMode;
   hover: string | null;
   dirty: boolean;
@@ -109,6 +112,7 @@ export function GraphCanvas({
   expanded,
   selectedId,
   mode,
+  graphKey,
   focusRequest,
   apiRef,
   onNodeClick,
@@ -142,6 +146,7 @@ export function GraphCanvas({
       layout: null,
       metrics: new Map(),
       model: EMPTY_MODEL,
+      graphKey: -1,
       mode: 'tree',
       hover: null,
       dirty: true,
@@ -349,12 +354,14 @@ export function GraphCanvas({
     const s = st.current;
     if (!s) return;
 
-    const modelChanged = s.model !== model;
+    // полная загрузка графа сбрасывает сцену и камеру, дополнение графа только перестраивает раскладку
+    const reset = s.graphKey !== graphKey;
     const modeChanged = s.mode !== mode;
+    s.graphKey = graphKey;
     s.model = model;
     s.mode = mode;
 
-    if (modelChanged) {
+    if (reset) {
       s.scene.clear();
       s.metrics.clear();
     }
@@ -369,11 +376,11 @@ export function GraphCanvas({
     s.scene.retarget(model, layout.pos, layout.visible);
     s.dirty = true;
 
-    if (modelChanged || modeChanged) {
+    if (reset || modeChanged) {
       s.userMoved = false;
-      scheduleFit(s, modelChanged ? 300 : 700);
+      scheduleFit(s, reset ? 300 : 700);
     }
-  }, [model, expanded, mode]);
+  }, [model, expanded, mode, graphKey]);
 
   /* ───── камера на узел, выбранный из списка ───── */
   useEffect(() => {

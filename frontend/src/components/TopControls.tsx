@@ -1,6 +1,6 @@
 import React from 'react';
-import { THEME } from './Theme';
-import type { LayoutMode } from './Types';
+import { THEME } from '../theme';
+import type { LayoutMode } from '../types';
 import type { IconName } from './Icon';
 import { Icon } from './Icon';
 

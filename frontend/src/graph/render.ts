@@ -1,12 +1,12 @@
-import type { Edge, LayoutMode, Model } from './Types';
-import { getGroup } from './Groups';
-import { FONT, THEME } from './Theme';
-import { hexToRgb, rgba } from './Color';
-import type { Camera } from './Camera';
-import type { LayoutResult } from './Layout';
-import type { Metrics } from './Metrics';
-import { textWidth } from './Metrics';
-import type { RNode, Scene } from './Scene';
+import type { Edge, LayoutMode, Model } from '../types';
+import { getGroup } from '../groups';
+import { FONT, THEME } from '../theme';
+import { hexToRgb, rgba } from '../Color';
+import type { Camera } from './camera';
+import type { LayoutResult } from './layout';
+import type { Metrics } from './metrics';
+import { textWidth } from './metrics';
+import type { RNode, Scene } from './scene';
 
 export interface DrawParams {
   w: number;
