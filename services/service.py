@@ -11,7 +11,6 @@ from typing import Any
 from rich.console import Console
 
 from services.graph import GraphBuilder
-
 from services.repository.uow import UnitOfWork
 
 from .crtsh import discover_subdomains
@@ -165,8 +164,7 @@ def _build_meta(
         ),
         "probe_http": probe_http,
         "ripestat": ripe_status,
-        "investigation_id": investigation_id,
-        "run_id": run_id,
+
     }
 
     return {
@@ -308,11 +306,15 @@ async def investigate_domain(domain: str) -> dict[str, Any]:
                 sources_meta=meta["sources"],
             )
 
-            rel_ids = await uow.relationships.insert_links(graph.links, mapping)
+            await uow.relationships.insert_links(graph.links, mapping, investigation_id)
             
-            await uow.discovery.insert_observations(run_id=run_id, relationship_ids=rel_ids)
 
+            
             await uow.commit()
+            
+        meta["investigation_id"] = investigation_id
+        meta["run_id"] = run_id
+        
     except Exception:
         console.print_exception()
         raise

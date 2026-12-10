@@ -46,7 +46,7 @@ export interface GraphPatch {
 
 /* ───────────── Модель графа ───────────── */
 
-export type LayoutMode = 'tree' | 'onion';
+export type LayoutMode = 'tree' | 'cloud';
 
 /** Узел модели: либо настоящий узел с бэка, либо виртуальная «группа» */
 export interface MNode {
@@ -94,10 +94,14 @@ export interface Point {
   y: number;
 }
 
-export interface Ring {
-  cx: number;
-  cy: number;
+/** Облако: узел с раскрытыми детьми и круг, в который вписан весь его «клубок» */
+export interface Cloud {
+  id: string;
+  x: number;
+  y: number;
   r: number;
+  /** Сколько узлов внутри: чем больше, тем ярче и крупнее облако */
+  n: number;
 }
 
 export interface Bounds {

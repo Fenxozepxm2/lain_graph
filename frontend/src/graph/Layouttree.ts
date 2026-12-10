@@ -1,5 +1,5 @@
 import type { Model, Point } from '../types';
-import type { Metrics } from './Metrics';
+import type { Metrics } from './metrics';
 
 const H_GAP = 14; // зазор между обычными соседями
 const BRANCH_GAP = 46; // зазор рядом с «крупными» узлами

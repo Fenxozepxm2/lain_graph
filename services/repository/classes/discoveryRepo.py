@@ -5,7 +5,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import func
 
-from services.repository.models import DiscoveryRun, Observation, SourceResult
+from services.repository.models import DiscoveryRun, SourceResult
 
 
 class DiscoveryRunRepository:
@@ -40,6 +40,10 @@ class DiscoveryRunRepository:
         run_id: int,
         sources_meta: dict[str, dict[str, Any]],
     ) -> None:
+        """
+        Статус каждого источника(crt.sh, ripestat, ...) в конкретном запуске
+        """
+        
         if not sources_meta:
             return
 
@@ -55,29 +59,4 @@ class DiscoveryRunRepository:
             })
 
         stmt = pg_insert(SourceResult).values(rows)
-        await self.session.execute(stmt)
-
-    async def insert_observations(
-        self,
-        run_id: int,
-        relationship_ids: list[int],
-        source: str | None = None
-    ) -> None:
-        if not relationship_ids:
-            return
-
-        rows = [
-            {
-                "relationship_id": rel_id,
-                "discovery_run_id": run_id,
-                "observed_at": func.now(),
-                "first_seen": func.now(),
-                "last_seen": func.now(),
-                "source": source if source is not None else "investigate_domain",
-                "raw_data": {},
-            }
-            for rel_id in relationship_ids
-        ]
-
-        stmt = pg_insert(Observation).values(rows)
         await self.session.execute(stmt)
