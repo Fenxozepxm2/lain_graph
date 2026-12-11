@@ -138,7 +138,8 @@ export function drawScene(ctx: CanvasRenderingContext2D, p: DrawParams): DrawRes
       const hub = rn(c.id);
       if (!hub || hub.a < 0.05) continue;
       const color = colorOf(c.id);
-      const strength = Math.min(1, Math.log10(c.n + 1) / 2.4);
+      const isRootCloud = rootSet.has(c.id);
+      const strength = Math.min(1, Math.log10(c.n + 1) / 2.4) * (isRootCloud ? 0.45 : 1);
       const g = ctx.createRadialGradient(hub.x, hub.y, 0, hub.x, hub.y, c.r);
       g.addColorStop(0, rgba(color, 0.05 + 0.14 * strength));
       g.addColorStop(0.65, rgba(color, 0.03 + 0.06 * strength));
@@ -148,9 +149,12 @@ export function drawScene(ctx: CanvasRenderingContext2D, p: DrawParams): DrawRes
       ctx.arc(hub.x, hub.y, c.r, 0, Math.PI * 2);
       ctx.fillStyle = g;
       ctx.fill();
-      ctx.lineWidth = 1 / cam.k;
-      ctx.strokeStyle = rgba(color, 0.1 + 0.1 * strength);
-      ctx.stroke();
+      // у облаков групп и веток есть тонкая граница, у общего облака основного домена нет
+      if (!isRootCloud) {
+        ctx.lineWidth = 1 / cam.k;
+        ctx.strokeStyle = rgba(color, 0.1 + 0.1 * strength);
+        ctx.stroke();
+      }
     }
     ctx.globalAlpha = 1;
   }

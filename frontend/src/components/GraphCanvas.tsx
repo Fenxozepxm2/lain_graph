@@ -55,7 +55,7 @@ interface CanvasState {
   mode: LayoutMode;
   hover: string | null;
   dirty: boolean;
-  press: { sx: number; sy: number; camX: number; camY: number; moved: boolean } | null;
+  press: { sx: number; sy: number; camX: number; camY: number; lx: number; ly: number; moved: boolean } | null;
   userMoved: boolean;
   centered: boolean;
   fitTimer: number | null;
@@ -207,7 +207,7 @@ export function GraphCanvas({
       canvas.setPointerCapture(ev.pointerId);
       const p = pos(ev);
       s.anim = null;
-      s.press = { sx: p.x, sy: p.y, camX: s.cam.x, camY: s.cam.y, moved: false };
+      s.press = { sx: p.x, sy: p.y, camX: s.cam.x, camY: s.cam.y, lx: p.x, ly: p.y, moved: false };
     };
 
     const onMove = (ev: PointerEvent) => {
@@ -222,6 +222,7 @@ export function GraphCanvas({
           s.userMoved = true;
           s.dirty = true;
         }
+
         return;
       }
       const hit = pick(s, p.x, p.y);
@@ -313,7 +314,7 @@ export function GraphCanvas({
     let raf = 0;
     const loop = () => {
       raf = requestAnimationFrame(loop);
-      const moving = s.scene.step();
+      const moving = s.scene.step(performance.now());
 
       let camActive = false;
       if (s.anim) {
