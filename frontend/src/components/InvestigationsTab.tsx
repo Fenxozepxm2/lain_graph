@@ -47,21 +47,7 @@ export function InvestigationsTab({ active, currentId, onOpen }: Props) {
         </button>
       </div>
 
-      {/* пометка, что данные пока тестовые: уберите, когда подключите бэк */}
-      <div
-        style={{
-          margin: '0 12px 10px',
-          padding: '8px 10px',
-          borderRadius: 8,
-          border: `1px dashed ${THEME.border}`,
-          color: THEME.dim,
-          fontSize: 11.5,
-          lineHeight: 1.5,
-        }}
-      >
-        Список-заглушка. Подключите бэк в <code style={{ color: THEME.muted }}>src/investigations.ts</code>: функции
-        fetchInvestigations() и fetchInvestigationGraph().
-      </div>
+      
 
       {error && <div style={{ margin: '0 14px 10px', color: '#ff6b78', fontSize: 12 }}>{error}</div>}
       {!loading && !error && items.length === 0 && (

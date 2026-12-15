@@ -9,7 +9,7 @@ app = FastAPI(title="DNS Graph API")
 
 api_router = APIRouter(prefix="/api")
 api_router.include_router(main_router)
-api_router.include_router(investigation_router)
+api_router.include_router(investigation_router, prefix="/investigations")
 
 
 app.add_middleware(

@@ -1,6 +1,7 @@
 from typing import Any
 
-from sqlalchemy import select
+from fastapi.encoders import jsonable_encoder
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -115,3 +116,31 @@ class InvestigationRepository:
             links.append(link_item)
 
         return {"nodes": nodes, "links": links}
+
+    async def clear_investigation_graph(self, investigation_id: int) -> None:
+        
+        """
+        Очищает старые записи в расследовании
+        """
+        
+        
+        await self.session.execute(
+            delete(Relationship).where(Relationship.investigation_id == investigation_id)
+        )
+        await self.session.execute(
+            delete(InvestigationEntity).where(InvestigationEntity.investigation_id == investigation_id)
+        )
+
+
+    async def get_all_investigations_repo(self):
+        stmt = select(Investigation, Entity.value).join(Entity, Entity.id == Investigation.root_entity_id)
+        query = await self.session.execute(stmt)
+        result = query.all()
+        
+        return [
+            {
+                **jsonable_encoder(inv),
+                "root_entity_value": value,
+            }
+            for inv, value in result
+        ]

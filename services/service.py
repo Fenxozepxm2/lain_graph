@@ -275,6 +275,9 @@ async def investigate_domain(domain: str) -> dict[str, Any]:
             investigation_id = await uow.investigation.create(root_entity_id=root_entity_id)
             console.print(investigation_id)
             
+            
+            await uow.investigation.clear_investigation_graph(investigation_id)
+            
             await uow.investigation.attach_entities(
                 investigation_id=investigation_id,
                 entity_ids=list(mapping.values()),
