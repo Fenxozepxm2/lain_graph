@@ -19,7 +19,7 @@ interface BackendInvestigationItem {
   entities_count?: number;
 }
 
-const API_BASE = 'http://127.0.0.1:8000/api/investigations';
+const API_BASE = '/api/investigations';
 
 export async function fetchInvestigations(): Promise<InvestigationItem[]> {
   const res = await fetch(API_BASE);

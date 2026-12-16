@@ -1,16 +1,13 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import TIMESTAMP, ForeignKey, Integer, Text, func, UniqueConstraint
+from sqlalchemy import TIMESTAMP, ForeignKey, Integer, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import (
     AsyncAttrs,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-from config import load_config
-
-config = load_config()
 
 class Base(AsyncAttrs, DeclarativeBase):
     pass

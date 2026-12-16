@@ -2,8 +2,9 @@
 
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from backend.main_page import router as main_router
+
 from backend.investigation import router as investigation_router
+from backend.main_page import router as main_router
 
 app = FastAPI(title="DNS Graph API")
 
