@@ -1,8 +1,8 @@
 import { sourceInfo } from './sources';
 import type { GraphMeta, GraphPatch, RawGraph, RawLink, RawNode, SourceStatus } from './types';
 
-export const API_BASE = 'http://127.0.0.1:8000';
-export const API_URL = `${API_BASE}/api/dns-graph`;
+export const API_BASE = '/api';
+export const API_URL = `${API_BASE}/dns-graph`;
 
 /* ───────────── Приведение ответа бэка к типам фронта ───────────── */
 
@@ -93,7 +93,7 @@ export function describeError(e: unknown, timedOut: boolean, timeoutSec: number)
   if (e instanceof DOMException && e.name === 'AbortError') {
     return timedOut ? `Бэкенд не ответил за ${timeoutSec} с.` : 'Запрос отменён.';
   }
-  if (e instanceof TypeError) return 'Нет связи с бэкендом (127.0.0.1:8000): сервер не запущен или блокирует CORS.';
+  if (e instanceof TypeError) return 'Нет связи с бэкендом: сервер не запущен или блокирует CORS.';
   if (e instanceof Error) return e.message;
   return 'Неизвестная ошибка';
 }
@@ -140,7 +140,7 @@ export async function retrySource(
     throw new Error('У графа нет investigation_id: расследование не сохранено на бэке.');
   }
 
-  const url = `${API_BASE}/api/retry/${path}?domain=${encodeURIComponent(domain)}&investigation_id=${investigationId}`;
+  const url = `${API_BASE}/retry/${path}?domain=${encodeURIComponent(domain)}&investigation_id=${investigationId}`;
   const response = await fetch(url, { signal });
   const body = await readJson(response);
 

@@ -1,6 +1,8 @@
 from pydantic import computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pathlib import Path
 
+BASE_DIR = Path(__file__).resolve().parent
 
 class DatabaseSettings(BaseSettings):
     # Значения по умолчанию 
@@ -13,8 +15,8 @@ class DatabaseSettings(BaseSettings):
     # Настройка: искать переменные с префиксом POSTGRES_ (например, POSTGRES_USER -> user)
     model_config = SettingsConfigDict(
         env_prefix="POSTGRES_",
-        env_file=".env",
-        extra="ignore",  # игнорировать лишние переменные в .env, чтобы не падать
+        env_file=BASE_DIR / ".env",
+        extra="ignore",
     )
 
     @computed_field
